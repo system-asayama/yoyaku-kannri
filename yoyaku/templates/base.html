@@ -15,6 +15,7 @@
   <nav class="nav">
     <a href="{{ url_for('main.calendar_day') }}" class="{{ 'on' if request.endpoint and request.endpoint.startswith('main.calendar') }}">カレンダー</a>
     <a href="{{ url_for('main.reservation_list') }}" class="{{ 'on' if request.endpoint and request.endpoint.startswith('main.reservation') }}">予約一覧</a>
+    {% if pending_count %}<a href="{{ url_for('main.reservation_list', status='tentative', **{'from': today_iso}) }}" class="pending" title="確定待ちの仮予約">確定待ち <b>{{ pending_count }}</b></a>{% endif %}
     <a href="{{ url_for('main.customer_list') }}" class="{{ 'on' if request.endpoint and request.endpoint.startswith('main.customer') }}">お客様</a>
     <a href="{{ url_for('main.settings_menus') }}" class="{{ 'on' if request.endpoint and request.endpoint.startswith('main.settings') }}">設定</a>
     <span class="nav-user">

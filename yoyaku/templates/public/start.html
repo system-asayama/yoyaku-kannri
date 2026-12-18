@@ -1,0 +1,33 @@
+{% extends "public/base.html" %}
+{% block title %}メニューを選ぶ{% endblock %}
+{% block steps %}{% set step = 1 %}{% include "public/_steps.html" %}{% endblock %}
+{% block content %}
+{% if s.booking_message %}<div class="card pre">{{ s.booking_message }}</div>{% endif %}
+{% if not menus or not staff_list %}
+  <div class="card">ただいま Web から予約できるメニューがありません。{% if s.shop_phone %}お電話でご予約ください。{% endif %}</div>
+{% else %}
+<form method="get" action="{{ url_for('public.booking_slots') }}">
+  <h1>メニューを選んでください</h1>
+  <div class="choice-list">
+  {% for m in menus %}
+    <label class="choice">
+      <input type="radio" name="menu_id" value="{{ m.id }}" required {{ 'checked' if selected_menu == m.id|string or (not selected_menu and loop.first) }}>
+      <span class="choice-body">
+        <strong>{{ m.name }}</strong>
+        <span class="muted">{{ m.duration_min }}分・{{ m.price|yen }}</span>
+        {% if m.description %}<span class="small pre">{{ m.description }}</span>{% endif %}
+      </span>
+    </label>
+  {% endfor %}
+  </div>
+  {% if staff_list|length > 1 %}
+  <h2>担当者</h2>
+  <select name="staff_id" class="block">
+    <option value="">指名なし（空いている担当者）</option>
+    {% for st in staff_list %}<option value="{{ st.id }}" {{ 'selected' if selected_staff == st.id|string }}>{{ st.name }}</option>{% endfor %}
+  </select>
+  {% endif %}
+  <button class="btn primary block big">日時を選ぶ</button>
+</form>
+{% endif %}
+{% endblock %}

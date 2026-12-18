@@ -2,7 +2,9 @@
   <a href="{{ url_for('main.settings_menus') }}" class="{{ 'on' if request.endpoint == 'main.settings_menus' }}">メニュー</a>
   <a href="{{ url_for('main.settings_staff') }}" class="{{ 'on' if request.endpoint == 'main.settings_staff' }}">担当者</a>
   <a href="{{ url_for('main.settings_hours') }}" class="{{ 'on' if request.endpoint == 'main.settings_hours' }}">営業時間・休業日</a>
+  <a href="{{ url_for('main.settings_notifications') }}" class="{{ 'on' if request.endpoint in ('main.settings_notifications', 'main.settings_notification_detail') }}">通知履歴</a>
   {% if current_user.is_admin %}
+  <a href="{{ url_for('main.settings_booking') }}" class="{{ 'on' if request.endpoint == 'main.settings_booking' }}">Web予約・通知</a>
   <a href="{{ url_for('main.settings_users') }}" class="{{ 'on' if request.endpoint == 'main.settings_users' }}">ログインユーザー</a>
   {% endif %}
 </div>

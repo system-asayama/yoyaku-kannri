@@ -1,10 +1,12 @@
 """データモデル。"""
+import secrets
 from datetime import time
 
-from .clock import now
-
 from flask_sqlalchemy import SQLAlchemy
+from sqlalchemy import inspect, text
 from werkzeug.security import check_password_hash, generate_password_hash
+
+from .clock import now
 
 db = SQLAlchemy()
 
@@ -47,6 +49,8 @@ class Staff(db.Model):
     name = db.Column(db.String(64), nullable=False)
     sort_order = db.Column(db.Integer, nullable=False, default=0)
     active = db.Column(db.Boolean, nullable=False, default=True)
+    # Web 予約で選べるか
+    public = db.Column(db.Boolean, nullable=False, default=True)
 
 
 class Menu(db.Model):
@@ -56,6 +60,9 @@ class Menu(db.Model):
     price = db.Column(db.Integer, nullable=False, default=0)
     sort_order = db.Column(db.Integer, nullable=False, default=0)
     active = db.Column(db.Boolean, nullable=False, default=True)
+    # Web 予約で選べるか
+    public = db.Column(db.Boolean, nullable=False, default=True)
+    description = db.Column(db.Text, nullable=False, default="")
 
 
 class Customer(db.Model):
@@ -84,6 +91,11 @@ class Reservation(db.Model):
     status = db.Column(db.String(16), nullable=False, default="confirmed")
     price = db.Column(db.Integer, nullable=False, default=0)
     note = db.Column(db.Text, nullable=False, default="")
+    # staff: 管理画面から登録 / web: お客様が Web 予約
+    source = db.Column(db.String(16), nullable=False, default="staff")
+    # お客様用ページ（確認・キャンセル）の URL に使う推測できない文字列
+    public_token = db.Column(db.String(64), unique=True, index=True)
+    reminder_sent_at = db.Column(db.DateTime)
     created_at = db.Column(db.DateTime, nullable=False, default=now)
     updated_at = db.Column(
         db.DateTime, nullable=False, default=now, onupdate=now
@@ -96,6 +108,11 @@ class Reservation(db.Model):
     @property
     def status_label(self) -> str:
         return STATUS_LABELS.get(self.status, self.status)
+
+    def ensure_token(self) -> str:
+        if not self.public_token:
+            self.public_token = secrets.token_urlsafe(24)
+        return self.public_token
 
 
 class BusinessHour(db.Model):
@@ -113,6 +130,56 @@ class Holiday(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     date = db.Column(db.Date, unique=True, nullable=False)
     note = db.Column(db.String(100), nullable=False, default="")
+
+
+class Setting(db.Model):
+    """お店の設定（キーと値）。"""
+
+    key = db.Column(db.String(64), primary_key=True)
+    value = db.Column(db.Text, nullable=False, default="")
+
+
+class NotificationLog(db.Model):
+    """送ったメールの記録。"""
+
+    id = db.Column(db.Integer, primary_key=True)
+    reservation_id = db.Column(db.Integer, db.ForeignKey("reservation.id", ondelete="SET NULL"))
+    event = db.Column(db.String(32), nullable=False)
+    to_addr = db.Column(db.String(255), nullable=False)
+    subject = db.Column(db.String(255), nullable=False)
+    body = db.Column(db.Text, nullable=False)
+    # sent / failed / skipped（メール送信の設定がない）
+    status = db.Column(db.String(16), nullable=False)
+    error = db.Column(db.Text, nullable=False, default="")
+    created_at = db.Column(db.DateTime, nullable=False, default=now, index=True)
+
+    reservation = db.relationship("Reservation")
+
+
+# 既存のデータベースに後から足した列（create_all は既存の表に列を足さないため）
+_ADDED_COLUMNS = [
+    ("staff", "public", "BOOLEAN NOT NULL DEFAULT TRUE"),
+    ("menu", "public", "BOOLEAN NOT NULL DEFAULT TRUE"),
+    ("menu", "description", "TEXT NOT NULL DEFAULT ''"),
+    ("reservation", "source", "VARCHAR(16) NOT NULL DEFAULT 'staff'"),
+    ("reservation", "public_token", "VARCHAR(64)"),
+    ("reservation", "reminder_sent_at", "TIMESTAMP"),
+]
+
+
+def upgrade_schema() -> None:
+    """足りない列を追加する（MVP 版のデータベースからの更新用）。"""
+    insp = inspect(db.engine)
+    with db.engine.begin() as conn:
+        for table, column, ddl in _ADDED_COLUMNS:
+            existing = {c["name"] for c in insp.get_columns(table)}
+            if column not in existing:
+                conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {column} {ddl}"))
+                if column == "public_token":
+                    conn.execute(text(
+                        "CREATE UNIQUE INDEX IF NOT EXISTS ix_reservation_public_token "
+                        "ON reservation (public_token)"
+                    ))
 
 
 def ensure_defaults() -> None:

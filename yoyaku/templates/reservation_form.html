@@ -57,6 +57,7 @@
     </div>
     <p class="small muted" id="end-preview"></p>
     <label>メモ<textarea name="note" rows="3">{{ form.get('note', '') }}</textarea></label>
+    <label class="check"><input type="checkbox" name="notify" value="1" {{ 'checked' if form.get('notify') == '1' }}> {{ '日時・担当・メニューを変えたら、お客様にメールで知らせる' if reservation else 'お客様に確認メールを送る（メールアドレスがある場合）' }}</label>
     {% if current_user.is_admin and show_force %}
       <label class="check"><input type="checkbox" name="force" value="1"> 営業時間外・重複でも登録する（管理者のみ）</label>
     {% endif %}

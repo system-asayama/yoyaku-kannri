@@ -17,6 +17,7 @@ def app(tmp_path):
         "SECRET_KEY": "test",
         "TESTING": True,
         "TESTING_NO_CSRF": True,
+        "MAIL_BACKEND": "memory",
     })
     with app.app_context():
         # 毎日 10:00-19:00 営業にしておく
@@ -32,7 +33,8 @@ def app(tmp_path):
             Staff(name="佐藤"), Staff(name="鈴木"),
             Menu(name="カット", duration_min=60, price=4000),
             Menu(name="カラー", duration_min=90, price=7000),
-            Customer(name="山田 花子", kana="ヤマダ ハナコ", phone="090-1111-2222"),
+            Customer(name="山田 花子", kana="ヤマダ ハナコ", phone="090-1111-2222",
+                     email="hanako@example.com"),
         ])
         db.session.commit()
     yield app
@@ -61,4 +63,11 @@ def staff_client(client):
 
 @pytest.fixture
 def day():
-    return date.today() + timedelta(days=7)
+    from yoyaku.clock import today
+
+    return today() + timedelta(days=7)
+
+
+@pytest.fixture
+def outbox(app):
+    return app.extensions.setdefault("outbox", [])

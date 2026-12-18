@@ -23,11 +23,13 @@ from .models import (
     Customer,
     Holiday,
     Menu,
+    NotificationLog,
     Reservation,
     Staff,
     User,
     db,
 )
+from . import notify, settings
 from .clock import now, today
 from .services import business_hours_for, validate_reservation
 
@@ -300,6 +302,12 @@ def reservation_list():
     )
 
 
+def _flash_mail(log):
+    if log is None:
+        return
+    flash(notify.result_message(log), "success" if log.status == "sent" else "error")
+
+
 def _reservation_form_context(reservation=None, form=None):
     return {
         "reservation": reservation,
@@ -386,6 +394,8 @@ def reservation_new():
         errors = _save_reservation(reservation)
         if not errors:
             flash("予約を登録しました。", "success")
+            if request.form.get("notify") == "1" and reservation.status in ("tentative", "confirmed"):
+                _flash_mail(notify.notify_customer("received", reservation))
             return redirect(url_for("main.calendar_day", date=reservation.start_at.date()))
         db.session.rollback()
         for e in errors:
@@ -401,22 +411,38 @@ def reservation_new():
         "staff_id": request.args.get("staff_id", ""),
         "customer_id": request.args.get("customer_id", ""),
         "status": "confirmed",
+        "notify": "1",
     }
     return render_template("reservation_form.html", **_reservation_form_context(form=form))
 
 
 @bp.route("/reservations/<int:rid>")
 def reservation_detail(rid):
-    return render_template("reservation_detail.html", r=get_or_404(Reservation, rid))
+    r = get_or_404(Reservation, rid)
+    logs = (NotificationLog.query.filter_by(reservation_id=rid)
+            .order_by(NotificationLog.created_at.desc()).all())
+    return render_template(
+        "reservation_detail.html", r=r, logs=logs, event_labels=notify.EVENT_LABELS,
+        public_url=notify.public_url(r) if r.public_token else "",
+    )
 
 
 @bp.route("/reservations/<int:rid>/edit", methods=["GET", "POST"])
 def reservation_edit(rid):
     reservation = get_or_404(Reservation, rid)
     if request.method == "POST":
+        before = (reservation.start_at, reservation.end_at, reservation.staff_id,
+                  reservation.menu_id)
         errors = _save_reservation(reservation)
         if not errors:
             flash("予約を更新しました。", "success")
+            after = (reservation.start_at, reservation.end_at, reservation.staff_id,
+                     reservation.menu_id)
+            if (before != after and request.form.get("notify") == "1"
+                    and reservation.status in ("tentative", "confirmed")):
+                reservation.reminder_sent_at = None
+                db.session.commit()
+                _flash_mail(notify.notify_customer("changed", reservation))
             return redirect(url_for("main.reservation_detail", rid=rid))
         db.session.rollback()
         for e in errors:
@@ -436,6 +462,7 @@ def reservation_edit(rid):
         "price": reservation.price,
         "status": reservation.status,
         "note": reservation.note,
+        "notify": "1",
     }
     return render_template(
         "reservation_form.html", **_reservation_form_context(reservation, form)
@@ -458,9 +485,18 @@ def reservation_status(rid):
         for e in conflicts:
             flash(e, "error")
     else:
+        old = reservation.status
         reservation.status = status
         db.session.commit()
         flash(f"ステータスを「{reservation.status_label}」にしました。", "success")
+        if request.form.get("notify") == "1":
+            event = None
+            if old == "tentative" and status == "confirmed":
+                event = "confirmed"
+            elif old in ("tentative", "confirmed") and status == "cancelled":
+                event = "cancelled"
+            if event:
+                _flash_mail(notify.notify_customer(event, reservation))
     return redirect(safe_next(request.form.get("next")) if request.form.get("next")
                     else url_for("main.reservation_detail", rid=rid))
 
@@ -560,6 +596,7 @@ def settings_menus():
             db.session.add(Menu(
                 name=name, duration_min=duration, price=price,
                 sort_order=parse_int(request.form.get("sort_order"), 0),
+                description=request.form.get("description", "").strip(),
             ))
             db.session.commit()
             flash("メニューを追加しました。", "success")
@@ -582,6 +619,8 @@ def settings_menu_update(mid):
         menu.price = price
         menu.sort_order = parse_int(request.form.get("sort_order"), 0)
         menu.active = request.form.get("active") == "1"
+        menu.public = request.form.get("public") == "1"
+        menu.description = request.form.get("description", "").strip()
         db.session.commit()
         flash("メニューを更新しました。", "success")
     return redirect(url_for("main.settings_menus"))
@@ -612,6 +651,7 @@ def settings_staff_update(sid):
         staff.name = name
         staff.sort_order = parse_int(request.form.get("sort_order"), 0)
         staff.active = request.form.get("active") == "1"
+        staff.public = request.form.get("public") == "1"
         db.session.commit()
         flash("担当者を更新しました。", "success")
     return redirect(url_for("main.settings_staff"))
@@ -742,3 +782,87 @@ def account_password():
             flash("パスワードを変更しました。", "success")
             return redirect(url_for("main.index"))
     return render_template("account_password.html")
+
+
+# ---------------------------------------------------------------- Web 予約・通知の設定
+
+def _bounded_int(name, low, high, errors, label):
+    value = parse_int(request.form.get(name))
+    if value is None or not (low <= value <= high):
+        errors.append(f"{label}は {low}〜{high} の数で入力してください。")
+    return value
+
+
+@bp.route("/settings/booking", methods=["GET", "POST"])
+@admin_required
+def settings_booking():
+    if request.method == "POST":
+        f = request.form
+        errors = []
+        values = {
+            "shop_name": f.get("shop_name", "").strip() or "予約",
+            "shop_phone": f.get("shop_phone", "").strip(),
+            "shop_address": f.get("shop_address", "").strip(),
+            "booking_enabled": f.get("booking_enabled") == "1",
+            "booking_requires_approval": f.get("booking_requires_approval") == "1",
+            "booking_message": f.get("booking_message", "").strip(),
+            "slot_interval": _bounded_int("slot_interval", 5, 240, errors, "開始時刻の間隔"),
+            "lead_hours": _bounded_int("lead_hours", 0, 720, errors, "受付の締め切り"),
+            "max_days": _bounded_int("max_days", 1, 365, errors, "受付期間"),
+            "cancel_hours": _bounded_int("cancel_hours", 0, 720, errors, "キャンセルの締め切り"),
+            "notify_customer": f.get("notify_customer") == "1",
+            "notify_email": f.get("notify_email", "").strip(),
+            "reminder_enabled": f.get("reminder_enabled") == "1",
+            "reminder_hour": _bounded_int("reminder_hour", 0, 23, errors, "リマインドの時刻"),
+        }
+        if values["notify_email"] and "@" not in values["notify_email"]:
+            errors.append("お店の通知先メールアドレスを正しく入力してください。")
+        if errors:
+            for e in errors:
+                flash(e, "error")
+            return render_template(
+                "settings_booking.html", s={**settings.get_all(), **values},
+                mail_ready=notify.mail_configured(),
+            ), 400
+        settings.set_many(values)
+        flash("Web予約・通知の設定を保存しました。", "success")
+        return redirect(url_for("main.settings_booking"))
+    return render_template(
+        "settings_booking.html", s=settings.get_all(), mail_ready=notify.mail_configured(),
+    )
+
+
+@bp.route("/settings/booking/test-mail", methods=["POST"])
+@admin_required
+def settings_test_mail():
+    to = request.form.get("to", "").strip()
+    if "@" not in to:
+        flash("送り先のメールアドレスを入力してください。", "error")
+    else:
+        subject, _, body = render_template("mail/test.txt", s=settings.get_all()).strip().partition("\n")
+        log = notify.send_mail(to, subject.removeprefix("件名:").strip(), body.strip() + "\n", "test")
+        _flash_mail(log)
+    return redirect(url_for("main.settings_booking"))
+
+
+@bp.route("/settings/notifications")
+def settings_notifications():
+    page = max(1, parse_int(request.args.get("page"), 1))
+    per = 50
+    q = NotificationLog.query.order_by(NotificationLog.created_at.desc(), NotificationLog.id.desc())
+    status = request.args.get("status", "")
+    if status:
+        q = q.filter(NotificationLog.status == status)
+    logs = q.offset((page - 1) * per).limit(per + 1).all()
+    return render_template(
+        "settings_notifications.html", logs=logs[:per], has_next=len(logs) > per, page=page,
+        status=status, event_labels=notify.EVENT_LABELS, mail_ready=notify.mail_configured(),
+    )
+
+
+@bp.route("/settings/notifications/<int:nid>")
+def settings_notification_detail(nid):
+    return render_template(
+        "settings_notification_detail.html", l=get_or_404(NotificationLog, nid),
+        event_labels=notify.EVENT_LABELS,
+    )

@@ -186,3 +186,49 @@ table.list tr.future td:first-child { font-weight: 600; }
 .dv-slot-label:first-child { transform: none; }
 .dv-head > .dv-time, .dv-body > .dv-time { position: sticky; left: 0; z-index: 3; background: #fff; }
 .dv-head > .dv-time { background: #f9fafb; }
+
+/* ---------- お客様向け Web 予約 ---------- */
+body.public { background: #f7f7f5; }
+.pub-header { background: #fff; border-bottom: 1px solid var(--line); padding: .8rem 1rem; display: flex; align-items: baseline; gap: .6rem; justify-content: center; }
+.pub-shop { font-weight: 700; font-size: 1.15rem; color: var(--fg); }
+.pub-main { max-width: 640px; margin: 0 auto; padding: 1rem; }
+.pub-footer { text-align: center; padding: 2rem 1rem; }
+.steps { display: flex; list-style: none; padding: 0; margin: 0 0 1.2rem; counter-reset: step; }
+.steps li { flex: 1; text-align: center; font-size: .78rem; color: var(--muted); position: relative; padding-top: 1.9rem; }
+.steps li::before { counter-increment: step; content: counter(step); position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: 1.6rem; height: 1.6rem; line-height: 1.6rem; border-radius: 50%; background: #e5e7eb; color: var(--muted); font-weight: 600; }
+.steps li.on { color: var(--fg); font-weight: 600; }
+.steps li.on::before { background: var(--primary); color: #fff; }
+.steps li.done::before { background: #93c5fd; color: #fff; }
+.choice-list { display: flex; flex-direction: column; gap: .5rem; margin-bottom: 1rem; }
+.choice { flex-direction: row; align-items: flex-start; gap: .7rem; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: .8rem 1rem; color: var(--fg); font-size: 1rem; cursor: pointer; margin: 0; }
+.choice:has(input:checked) { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
+.choice input { margin-top: .3rem; }
+.choice-body { display: flex; flex-direction: column; }
+select.block { width: 100%; margin-bottom: 1rem; }
+.btn.big { padding: .8rem; font-size: 1.05rem; margin-top: .5rem; }
+.summary { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
+.day-strip { display: flex; gap: .3rem; align-items: stretch; margin-bottom: 1rem; }
+.day-strip .day { flex: 1; display: flex; flex-direction: column; align-items: center; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: .4rem 0; color: var(--fg); text-decoration: none; }
+.day-strip .day.on { border-color: var(--primary); background: #eff6ff; box-shadow: 0 0 0 1px var(--primary); }
+.day-strip .day.none { color: #b6bcc4; background: #f3f4f6; }
+.day-strip .day.wd5 strong { color: #2563eb; }
+.day-strip .day.wd6 strong { color: #dc2626; }
+.day-strip .mark { font-size: .9rem; }
+.nav-arrow { display: flex; align-items: center; padding: 0 .4rem; font-size: 1.5rem; color: var(--primary); text-decoration: none !important; }
+.nav-arrow.disabled { color: #d1d5db; }
+.time-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr)); gap: .5rem; margin-bottom: 1rem; }
+.btn.time { text-align: center; padding: .7rem 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.btn.time:hover { border-color: var(--primary); background: #eff6ff; }
+.req { background: #fee2e2; color: #b91c1c; font-size: .7rem; padding: 0 .35rem; border-radius: 4px; margin-left: .3rem; }
+.hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.card.done { border-color: #86efac; background: #f0fdf4; }
+.public label input, .public label textarea { font-size: 1rem; }
+
+/* Web予約・通知（管理画面側） */
+.nav > a.pending { background: #f59e0b; color: #111827; font-size: .85rem; }
+.nav > a.pending:hover { background: #fbbf24; }
+.badge.web { background: #ede9fe; color: #6d28d9; font-size: .75rem; vertical-align: middle; font-weight: normal; }
+.mail-body { white-space: pre-wrap; background: #f9fafb; border: 1px solid var(--line); border-radius: 6px; padding: .8rem; font-family: inherit; font-size: .9rem; margin: 1rem 0 0; }
+label.grow { flex: 1; min-width: 14rem; }
+.btn.block { text-align: center; }
+.container > .row + h2, .container > .row + .table-wrap { margin-top: 1.5rem; }

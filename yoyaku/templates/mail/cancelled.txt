@@ -1,0 +1,16 @@
+件名:【{{ s.shop_name }}】ご予約をキャンセルしました
+{{ r.customer.name }} 様
+
+{{ s.shop_name }}です。
+次のご予約をキャンセルしました。
+
+■ キャンセルしたご予約
+日時　　：{{ r.start_at.strftime('%Y年%-m月%-d日') }}（{{ r.start_at|wd }}）{{ r.start_at.strftime('%H:%M') }}〜{{ r.end_at.strftime('%H:%M') }}
+メニュー：{{ r.menu.name }}
+
+またのご予約をお待ちしています。
+
+--
+{{ s.shop_name }}
+{% if s.shop_phone %}TEL {{ s.shop_phone }}
+{% endif %}

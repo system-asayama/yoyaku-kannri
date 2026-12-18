@@ -1,0 +1,35 @@
+{% extends "public/base.html" %}
+{% block title %}ご予約の確認{% endblock %}
+{% block steps %}{% if done %}{% set step = 4 %}{% include "public/_steps.html" %}{% endif %}{% endblock %}
+{% block content %}
+{% if done %}
+  <div class="card done">
+    <h1>{{ 'お申し込みを受け付けました' if r.status == 'tentative' else 'ご予約が確定しました' }}</h1>
+    {% if r.status == 'tentative' %}<p>お店で確認したあと、確定のメールをお送りします。</p>{% endif %}
+    <p class="small muted">{{ r.customer.email }} あてに確認のメールをお送りしました。届かない場合はお店にご連絡ください。<br>このページの URL を保存しておくと、あとでご予約の確認やキャンセルができます。</p>
+  </div>
+{% else %}
+  <h1>ご予約の確認</h1>
+{% endif %}
+<div class="card">
+  <dl class="props">
+    <dt>状態</dt><dd><span class="status st-{{ r.status }}">{{ '確定前' if r.status == 'tentative' else r.status_label }}</span></dd>
+    <dt>日時</dt><dd>{{ r.start_at.strftime('%Y年%-m月%-d日') }}（{{ r.start_at|wd }}）{{ r.start_at.strftime('%H:%M') }}〜{{ r.end_at.strftime('%H:%M') }}</dd>
+    <dt>メニュー</dt><dd>{{ r.menu.name }}</dd>
+    <dt>担当</dt><dd>{{ r.staff.name }}</dd>
+    <dt>料金</dt><dd>{{ r.price|yen }}</dd>
+    <dt>お名前</dt><dd>{{ r.customer.name }} 様</dd>
+  </dl>
+</div>
+{% if can_cancel %}
+<form method="post" action="{{ url_for('public.booking_cancel', token=r.public_token) }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <button class="btn danger block" onclick="return confirm('このご予約をキャンセルしますか？')">このご予約をキャンセルする</button>
+</form>
+{% elif r.status in ('tentative', 'confirmed') %}
+<p class="small muted">ご予約の {{ s.cancel_hours }} 時間前を過ぎたため、Web からはキャンセルできません。お店にご連絡ください。</p>
+{% endif %}
+{% if r.status in ('cancelled',) or done %}
+<p><a class="btn block" href="{{ url_for('public.booking_start') }}">{{ '別のご予約をする' if done else 'もう一度予約する' }}</a></p>
+{% endif %}
+{% endblock %}

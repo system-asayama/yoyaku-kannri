@@ -1,0 +1,8 @@
+{% extends "public/base.html" %}
+{% block content %}
+<div class="card">
+  <h1>Web予約は受け付けていません</h1>
+  <p>ただいま Web からのご予約は受け付けていません。</p>
+  {% if s.shop_phone %}<p>お電話でご予約ください：<a href="tel:{{ s.shop_phone }}">{{ s.shop_phone }}</a></p>{% endif %}
+</div>
+{% endblock %}

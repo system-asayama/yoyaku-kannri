@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}通知の内容{% endblock %}
+{% block content %}
+<h1>設定</h1>
+{% include "_settings_tabs.html" %}
+<div class="card">
+  <dl class="props">
+    <dt>日時</dt><dd>{{ l.created_at.strftime('%Y/%m/%d %H:%M') }}</dd>
+    <dt>内容</dt><dd>{{ event_labels.get(l.event, l.event) }}</dd>
+    <dt>宛先</dt><dd>{{ l.to_addr }}</dd>
+    <dt>結果</dt><dd>{% include "_mail_status.html" %}{% if l.error %} <span class="small muted">{{ l.error }}</span>{% endif %}</dd>
+    {% if l.reservation %}<dt>予約</dt><dd><a href="{{ url_for('main.reservation_detail', rid=l.reservation.id) }}">{{ l.reservation.start_at.strftime('%Y/%m/%d %H:%M') }} {{ l.reservation.customer.name }} 様</a></dd>{% endif %}
+    <dt>件名</dt><dd>{{ l.subject }}</dd>
+  </dl>
+  <pre class="mail-body">{{ l.body }}</pre>
+</div>
+<a class="btn" href="{{ url_for('main.settings_notifications') }}">‹ 通知履歴</a>
+{% endblock %}
