@@ -1,0 +1,9 @@
+件名:【{{ s.shop_name }}】ご予約の内容を変更しました
+{{ r.customer.name }} 様
+
+{{ s.shop_name }}です。
+ご予約の内容を次のとおり変更しました。
+
+{% include "mail/_details.txt" %}
+ご都合が合わない場合は、お手数ですがお店までご連絡ください。
+{% include "mail/_footer.txt" %}

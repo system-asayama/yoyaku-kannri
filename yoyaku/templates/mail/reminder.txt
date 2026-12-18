@@ -1,0 +1,8 @@
+件名:【{{ s.shop_name }}】明日のご予約のお知らせ
+{{ r.customer.name }} 様
+
+{{ s.shop_name }}です。
+明日のご予約のお知らせです。お気をつけてお越しください。
+
+{% include "mail/_details.txt" %}
+{% include "mail/_footer.txt" %}

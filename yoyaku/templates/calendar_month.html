@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}月表示{% endblock %}
+{% block content %}
+{% set ref_date = first.isoformat() %}
+<div class="toolbar">
+  {% include "_calendar_tabs.html" %}
+  <div class="pager">
+    <a class="btn" href="{{ url_for('main.calendar_month', date=prev_month) }}">‹ 前月</a>
+    <a class="btn" href="{{ url_for('main.calendar_month', date=today) }}">今月</a>
+    <a class="btn" href="{{ url_for('main.calendar_month', date=next_month) }}">翌月 ›</a>
+  </div>
+</div>
+<h1>{{ first.strftime('%Y年%-m月') }}</h1>
+<table class="monthview">
+  <thead><tr>{% for w in weekdays %}<th>{{ w }}</th>{% endfor %}</tr></thead>
+  <tbody>
+  {% for week in weeks %}
+    <tr>
+    {% for d in week %}
+      {% set items = by_day.get(d, []) %}
+      <td class="{{ 'other' if d.month != first.month }} {{ 'closed' if closed[d] }} {{ 'today' if d == today }}">
+        <a class="mv-date" href="{{ url_for('main.calendar_day', date=d) }}">{{ d.day }}</a>
+        {% if items %}<span class="mv-count">{{ items|length }}件</span>{% endif %}
+        {% for r in items[:3] %}
+          <a class="mv-item st-{{ r.status }}" href="{{ url_for('main.reservation_detail', rid=r.id) }}">{{ r.start_at.strftime('%H:%M') }} {{ r.customer.name }}</a>
+        {% endfor %}
+        {% if items|length > 3 %}<a class="small muted" href="{{ url_for('main.calendar_day', date=d) }}">ほか {{ items|length - 3 }} 件</a>{% endif %}
+      </td>
+    {% endfor %}
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

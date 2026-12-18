@@ -1,0 +1,7 @@
+件名:[キャンセル] {{ r.start_at.strftime('%-m/%-d') }}（{{ r.start_at|wd }}）{{ r.start_at.strftime('%H:%M') }} {{ r.customer.name }} 様
+お客様が Web からご予約をキャンセルしました。
+
+お客様：{{ r.customer.name }}
+電話　：{{ r.customer.phone }}
+{% include "mail/_details.txt" %}
+{% if admin_url %}管理画面：{{ admin_url }}{% endif %}

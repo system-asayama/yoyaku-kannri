@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}{{ customer.name }} 様{% endblock %}
+{% block content %}
+<div class="toolbar">
+  <h1>{{ customer.name }} 様 {% if customer.kana %}<small class="muted">{{ customer.kana }}</small>{% endif %}</h1>
+  <div class="row">
+    <a class="btn primary" href="{{ url_for('main.reservation_new', customer_id=customer.id) }}">＋ 予約</a>
+    <a class="btn" href="{{ url_for('main.customer_edit', cid=customer.id) }}">編集</a>
+  </div>
+</div>
+<div class="card">
+  <dl class="props">
+    <dt>電話</dt><dd>{% if customer.phone %}<a href="tel:{{ customer.phone }}">{{ customer.phone }}</a>{% else %}—{% endif %}</dd>
+    <dt>メール</dt><dd>{% if customer.email %}<a href="mailto:{{ customer.email }}">{{ customer.email }}</a>{% else %}—{% endif %}</dd>
+    <dt>来店</dt><dd>{{ visits }} 回{% if no_shows %} <span class="status st-no_show">無断キャンセル {{ no_shows }} 回</span>{% endif %}</dd>
+    <dt>メモ</dt><dd class="pre">{{ customer.note or '—' }}</dd>
+  </dl>
+</div>
+<h2>予約履歴</h2>
+<div class="table-wrap">
+<table class="list">
+  <thead><tr><th>日時</th><th>担当</th><th>メニュー</th><th>料金</th><th>状態</th></tr></thead>
+  <tbody>
+  {% for r in customer.reservations %}
+    <tr class="{{ 'future' if r.start_at >= now }}">
+      <td><a href="{{ url_for('main.reservation_detail', rid=r.id) }}">{{ r.start_at.strftime('%Y/%m/%d') }}（{{ r.start_at|wd }}）{{ r.start_at.strftime('%H:%M') }}</a></td>
+      <td>{{ r.staff.name }}</td><td>{{ r.menu.name }}</td><td class="num">{{ r.price|yen }}</td>
+      <td><span class="status st-{{ r.status }}">{{ r.status_label }}</span></td>
+    </tr>
+  {% else %}
+    <tr><td colspan="5" class="muted">予約はまだありません。</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

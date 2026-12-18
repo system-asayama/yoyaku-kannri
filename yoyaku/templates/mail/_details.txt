@@ -1,0 +1,6 @@
+■ ご予約内容
+日時　　：{{ r.start_at.strftime('%Y年%-m月%-d日') }}（{{ r.start_at|wd }}）{{ r.start_at.strftime('%H:%M') }}〜{{ r.end_at.strftime('%H:%M') }}
+メニュー：{{ r.menu.name }}
+担当　　：{{ r.staff.name }}
+料金　　：{{ r.price|yen }}
+状態　　：{{ r.status_label }}

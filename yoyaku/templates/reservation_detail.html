@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}予約詳細{% if logs %}
+<h2>この予約の通知</h2>
+<div class="table-wrap">
+<table class="list">
+  <thead><tr><th>日時</th><th>内容</th><th>宛先</th><th>結果</th></tr></thead>
+  <tbody>
+  {% for l in logs %}
+    <tr><td>{{ l.created_at.strftime('%m/%d %H:%M') }}</td><td>{{ event_labels.get(l.event, l.event) }}</td><td>{{ l.to_addr }}</td>
+      <td>{% include "_mail_status.html" %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endif %}
+{% endblock %}
+{% block content %}
+<h1>予約詳細 <span class="status st-{{ r.status }}">{{ r.status_label }}</span>
+  {% if r.source == 'web' %}<span class="badge web">Web予約</span>{% endif %}</h1>
+{% if r.status == 'tentative' and r.source == 'web' %}
+<div class="flash">Web から入った仮予約です。内容を確認して「確定」を押すと、お客様に確定のメールが届きます。</div>
+{% endif %}
+<div class="card">
+  <dl class="props">
+    <dt>日時</dt><dd>{{ r.start_at.strftime('%Y年%-m月%-d日') }}（{{ r.start_at|wd }}） {{ r.start_at.strftime('%H:%M') }}〜{{ r.end_at.strftime('%H:%M') }}</dd>
+    <dt>お客様</dt><dd><a href="{{ url_for('main.customer_detail', cid=r.customer.id) }}">{{ r.customer.name }} 様</a>
+      {% if r.customer.phone %}<br><a href="tel:{{ r.customer.phone }}">{{ r.customer.phone }}</a>{% endif %}
+      {% if r.customer.email %}<br><a href="mailto:{{ r.customer.email }}">{{ r.customer.email }}</a>{% endif %}</dd>
+    <dt>担当</dt><dd>{{ r.staff.name }}</dd>
+    <dt>メニュー</dt><dd>{{ r.menu.name }}</dd>
+    <dt>料金</dt><dd>{{ r.price|yen }}</dd>
+    <dt>メモ</dt><dd class="pre">{{ r.note or '—' }}</dd>
+    {% if public_url %}<dt>お客様用ページ</dt><dd class="small"><a href="{{ public_url }}" target="_blank" rel="noopener">{{ public_url }}</a></dd>{% endif %}
+    <dt>登録・更新</dt><dd class="small muted">{{ r.created_at.strftime('%Y/%m/%d %H:%M') }} 登録 ／ {{ r.updated_at.strftime('%Y/%m/%d %H:%M') }} 更新</dd>
+  </dl>
+</div>
+<div class="card">
+  <h2>ステータスを変える</h2>
+  <form method="post" action="{{ url_for('main.reservation_status', rid=r.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="row wrap">
+    {% for v, l in status_list() %}
+      {% if v != r.status %}
+      <button class="btn st-{{ v }}" name="status" value="{{ v }}"{% if v in ('cancelled', 'no_show') %} onclick="return confirm('「{{ l }}」にしますか？')"{% endif %}>{{ l }}</button>
+      {% endif %}
+    {% endfor %}
+    </div>
+    {% if r.customer.email %}
+    <label class="check small"><input type="checkbox" name="notify" value="1" checked> 確定・キャンセルにしたとき、お客様にメールで知らせる</label>
+    {% endif %}
+  </form>
+</div>
+<div class="row">
+  <a class="btn primary" href="{{ url_for('main.reservation_edit', rid=r.id) }}">編集</a>
+  <a class="btn" href="{{ url_for('main.calendar_day', date=r.start_at.date()) }}">この日のカレンダー</a>
+  <a class="btn" href="{{ url_for('main.reservation_new', customer_id=r.customer.id) }}">同じお客様で次の予約</a>
+  {% if current_user.is_admin %}
+  <form method="post" action="{{ url_for('main.reservation_delete', rid=r.id) }}" class="inline right">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button class="btn danger" onclick="return confirm('この予約を完全に削除しますか？（取り消す場合は「キャンセル」をおすすめします）')">削除</button>
+  </form>
+  {% endif %}
+</div>
+{% if logs %}
+<h2>この予約の通知</h2>
+<div class="table-wrap">
+<table class="list">
+  <thead><tr><th>日時</th><th>内容</th><th>宛先</th><th>結果</th></tr></thead>
+  <tbody>
+  {% for l in logs %}
+    <tr><td>{{ l.created_at.strftime('%m/%d %H:%M') }}</td><td>{{ event_labels.get(l.event, l.event) }}</td><td>{{ l.to_addr }}</td>
+      <td>{% include "_mail_status.html" %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endif %}
+{% endblock %}

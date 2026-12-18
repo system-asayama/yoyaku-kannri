@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}{{ 'お客様の編集' if customer.id else 'お客様の登録' }}{% endblock %}
+{% block content %}
+<h1>{{ 'お客様の編集' if customer.id else 'お客様の登録' }}</h1>
+<form method="post" class="card">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <div class="row wrap">
+    <label>名前<input name="name" required value="{{ customer.name or '' }}"></label>
+    <label>フリガナ<input name="kana" value="{{ customer.kana or '' }}"></label>
+  </div>
+  <div class="row wrap">
+    <label>電話<input name="phone" type="tel" value="{{ customer.phone or '' }}"></label>
+    <label>メール<input name="email" type="email" value="{{ customer.email or '' }}"></label>
+  </div>
+  <label>メモ（好み・注意点など）<textarea name="note" rows="4">{{ customer.note or '' }}</textarea></label>
+  <div class="row">
+    <button class="btn primary">保存する</button>
+    <a class="btn" href="{{ url_for('main.customer_detail', cid=customer.id) if customer.id else url_for('main.customer_list') }}">戻る</a>
+  </div>
+</form>
+{% endblock %}

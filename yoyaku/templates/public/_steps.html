@@ -1,0 +1,5 @@
+<ol class="steps">
+  {% for label in ['メニュー', '日時', 'お客様情報', '完了'] %}
+  <li class="{{ 'on' if loop.index == step }}{{ ' done' if loop.index < step }}">{{ label }}</li>
+  {% endfor %}
+</ol>

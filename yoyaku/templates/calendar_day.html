@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}{{ day.strftime('%-m/%-d') }}（{{ day|wd }}）{% endblock %}
+{% block content %}
+{% set ref_date = day.isoformat() %}
+<div class="toolbar">
+  {% include "_calendar_tabs.html" %}
+  <div class="pager">
+    <a class="btn" href="{{ url_for('main.calendar_day', date=prev_day) }}">‹ 前日</a>
+    <a class="btn" href="{{ url_for('main.calendar_day', date=today) }}">今日</a>
+    <a class="btn" href="{{ url_for('main.calendar_day', date=next_day) }}">翌日 ›</a>
+    <form method="get" class="inline"><input type="date" name="date" value="{{ day.isoformat() }}" onchange="this.form.submit()"></form>
+  </div>
+</div>
+<h1>{{ day.strftime('%Y年%-m月%-d日') }}（{{ day|wd }}）
+  <small class="muted">
+    {% if holiday %}臨時休業{% if holiday.note %}：{{ holiday.note }}{% endif %}
+    {% elif hours %}営業 {{ hours[0].strftime('%H:%M') }}〜{{ hours[1].strftime('%H:%M') }}
+    {% else %}定休日{% endif %}
+    ・予約 {{ total }} 件
+  </small>
+</h1>
+
+{% if not columns %}
+  <div class="card">担当者が登録されていません。<a href="{{ url_for('main.settings_staff') }}">設定 → 担当者</a> から追加してください。</div>
+{% else %}
+<div class="dayview" style="--slot-h: {{ slot_px }}px; --cols: {{ columns|length }}">
+  <div class="dv-head">
+    <div class="dv-time"></div>
+    {% for col in columns %}<div class="dv-staff">{{ col.staff.name }}</div>{% endfor %}
+  </div>
+  <div class="dv-body">
+    <div class="dv-time">
+      {% for s in slots %}<div class="dv-slot-label">{{ s if s.endswith(':00') else '' }}</div>{% endfor %}
+    </div>
+    {% for col in columns %}
+    <div class="dv-col">
+      {% for s in slots %}
+        <a class="dv-slot{{ ' closed' if not hours }}" href="{{ url_for('main.reservation_new', date=day.isoformat(), time=s, staff_id=col.staff.id) }}" title="{{ s }} に予約を追加"></a>
+      {% endfor %}
+      {% for it in col['items'] %}
+        <a class="dv-item st-{{ it.r.status }}" style="top: {{ it.top }}px; height: {{ it.height }}px"
+           href="{{ url_for('main.reservation_detail', rid=it.r.id) }}">
+          <strong>{{ it.r.start_at.strftime('%H:%M') }}〜{{ it.r.end_at.strftime('%H:%M') }}</strong>
+          {{ it.r.customer.name }} 様<br>
+          <span class="small">{{ it.r.menu.name }}{% if it.r.status == 'tentative' %}（仮）{% endif %}</span>
+        </a>
+      {% endfor %}
+    </div>
+    {% endfor %}
+  </div>
+</div>
+<p class="muted small">空いている枠を押すと、その時間で予約を追加できます。</p>
+{% endif %}
+{% endblock %}

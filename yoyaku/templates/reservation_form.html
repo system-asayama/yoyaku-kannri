@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}{{ '予約の編集' if reservation else '新しい予約' }}{% endblock %}
+{% block content %}
+<h1>{{ '予約の編集' if reservation else '新しい予約' }}</h1>
+{% if not staff_list or not menus %}
+  <div class="flash error">先に{% if not menus %} <a href="{{ url_for('main.settings_menus') }}">メニュー</a>{% endif %}{% if not staff_list %} <a href="{{ url_for('main.settings_staff') }}">担当者</a>{% endif %} を登録してください。</div>
+{% endif %}
+<form method="post" class="card form-grid" id="rform">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+  <fieldset>
+    <legend>お客様</legend>
+    <label>お客様を検索<input type="search" id="cust-filter" placeholder="名前・カナ・電話で絞り込み"></label>
+    <select name="customer_id" id="customer_id" size="6">
+      <option value="">（新しいお客様）</option>
+      {% for c in customers %}
+        <option value="{{ c.id }}" data-search="{{ c.name }} {{ c.kana }} {{ c.phone }}" {{ 'selected' if form.get('customer_id') == c.id|string }}>{{ c.name }}{% if c.kana %}（{{ c.kana }}）{% endif %}{% if c.phone %} {{ c.phone }}{% endif %}</option>
+      {% endfor %}
+    </select>
+    <div id="new-customer">
+      <p class="small muted">一覧にないときは、ここに入力すると新しく登録します。</p>
+      <div class="row wrap">
+        <label>名前<input name="new_customer_name" value="{{ form.get('new_customer_name', '') }}"></label>
+        <label>フリガナ<input name="new_customer_kana" value="{{ form.get('new_customer_kana', '') }}"></label>
+        <label>電話<input name="new_customer_phone" type="tel" value="{{ form.get('new_customer_phone', '') }}"></label>
+        <label>メール<input name="new_customer_email" type="email" value="{{ form.get('new_customer_email', '') }}"></label>
+      </div>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>内容</legend>
+    <div class="row wrap">
+      <label>日付<input type="date" name="date" required value="{{ form.get('date', '') }}"></label>
+      <label>開始時刻<input type="time" name="start_time" required step="300" value="{{ form.get('start_time', '') }}"></label>
+      <label>担当者
+        <select name="staff_id" required>
+          <option value="">選んでください</option>
+          {% for s in staff_list %}<option value="{{ s.id }}" {{ 'selected' if form.get('staff_id')|string == s.id|string }}>{{ s.name }}</option>{% endfor %}
+        </select>
+      </label>
+    </div>
+    <div class="row wrap">
+      <label>メニュー
+        <select name="menu_id" id="menu_id" required>
+          <option value="">選んでください</option>
+          {% for m in menus %}<option value="{{ m.id }}" data-duration="{{ m.duration_min }}" data-price="{{ m.price }}" {{ 'selected' if form.get('menu_id')|string == m.id|string }}>{{ m.name }}（{{ m.duration_min }}分・{{ m.price|yen }}）</option>{% endfor %}
+        </select>
+      </label>
+      <label>所要時間（分）<input type="number" name="duration_min" id="duration_min" min="5" step="5" required value="{{ form.get('duration_min', '') }}"></label>
+      <label>料金（円）<input type="number" name="price" id="price" min="0" value="{{ form.get('price', '') }}"></label>
+      <label>ステータス
+        <select name="status">
+          {% for v, l in status_list() %}<option value="{{ v }}" {{ 'selected' if form.get('status', 'confirmed') == v }}>{{ l }}</option>{% endfor %}
+        </select>
+      </label>
+    </div>
+    <p class="small muted" id="end-preview"></p>
+    <label>メモ<textarea name="note" rows="3">{{ form.get('note', '') }}</textarea></label>
+    <label class="check"><input type="checkbox" name="notify" value="1" {{ 'checked' if form.get('notify') == '1' }}> {{ '日時・担当・メニューを変えたら、お客様にメールで知らせる' if reservation else 'お客様に確認メールを送る（メールアドレスがある場合）' }}</label>
+    {% if current_user.is_admin and show_force %}
+      <label class="check"><input type="checkbox" name="force" value="1"> 営業時間外・重複でも登録する（管理者のみ）</label>
+    {% endif %}
+  </fieldset>
+
+  <div class="row">
+    <button class="btn primary">{{ '更新する' if reservation else '登録する' }}</button>
+    <a class="btn" href="{{ url_for('main.reservation_detail', rid=reservation.id) if reservation else url_for('main.calendar_day', date=form.get('date')) }}">戻る</a>
+  </div>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  const filter = document.getElementById('cust-filter');
+  const sel = document.getElementById('customer_id');
+  const newBox = document.getElementById('new-customer');
+  filter.addEventListener('input', () => {
+    const q = filter.value.trim().toLowerCase();
+    for (const opt of sel.options) {
+      if (!opt.value) continue;
+      opt.hidden = q && !opt.dataset.search.toLowerCase().includes(q);
+    }
+  });
+  const toggleNew = () => { newBox.style.display = sel.value ? 'none' : ''; };
+  sel.addEventListener('change', toggleNew); toggleNew();
+
+  const menu = document.getElementById('menu_id');
+  const dur = document.getElementById('duration_min');
+  const price = document.getElementById('price');
+  const form = document.getElementById('rform');
+  const preview = document.getElementById('end-preview');
+  menu.addEventListener('change', () => {
+    const o = menu.selectedOptions[0];
+    if (o && o.value) { dur.value = o.dataset.duration; price.value = o.dataset.price; }
+    updatePreview();
+  });
+  function updatePreview() {
+    const t = form.start_time.value, d = parseInt(dur.value, 10);
+    if (!t || !d) { preview.textContent = ''; return; }
+    const [h, m] = t.split(':').map(Number);
+    const end = h * 60 + m + d;
+    preview.textContent = `終了予定 ${String(Math.floor(end / 60)).padStart(2, '0')}:${String(end % 60).padStart(2, '0')}`;
+  }
+  form.start_time.addEventListener('input', updatePreview);
+  dur.addEventListener('input', updatePreview);
+  if (menu.value && !dur.value) menu.dispatchEvent(new Event('change'));
+  updatePreview();
+})();
+</script>
+{% endblock %}

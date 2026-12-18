@@ -1,0 +1,12 @@
+件名:【{{ s.shop_name }}】{{ 'ご予約を受け付けました（確定前）' if r.status == 'tentative' else 'ご予約が確定しました' }}
+{{ r.customer.name }} 様
+
+{{ s.shop_name }}です。ご予約ありがとうございます。
+{% if r.status == 'tentative' %}
+以下の内容でご予約を受け付けました。
+まだ確定ではありません。お店で確認したあと、確定のメールをお送りします。
+{% else %}
+以下の内容でご予約が確定しました。
+{% endif %}
+{% include "mail/_details.txt" %}
+{% include "mail/_footer.txt" %}

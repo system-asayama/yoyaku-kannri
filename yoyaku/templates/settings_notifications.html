@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}通知履歴{% endblock %}
+{% block content %}
+<h1>設定</h1>
+{% include "_settings_tabs.html" %}
+{% if not mail_ready %}<div class="flash error">メールを送る設定がないため、メールは送らずに記録だけ残しています。</div>{% endif %}
+<form method="get" class="row">
+  <select name="status" onchange="this.form.submit()">
+    <option value="">すべて</option>
+    <option value="sent" {{ 'selected' if status == 'sent' }}>送信済み</option>
+    <option value="failed" {{ 'selected' if status == 'failed' }}>失敗</option>
+    <option value="skipped" {{ 'selected' if status == 'skipped' }}>未送信</option>
+  </select>
+</form>
+<div class="table-wrap" style="margin-top:.6rem">
+<table class="list">
+  <thead><tr><th>日時</th><th>内容</th><th>宛先</th><th>件名</th><th>結果</th></tr></thead>
+  <tbody>
+  {% for l in logs %}
+    <tr>
+      <td>{{ l.created_at.strftime('%Y/%m/%d %H:%M') }}</td>
+      <td>{{ event_labels.get(l.event, l.event) }}</td>
+      <td>{{ l.to_addr }}</td>
+      <td><a href="{{ url_for('main.settings_notification_detail', nid=l.id) }}">{{ l.subject }}</a></td>
+      <td>{% include "_mail_status.html" %}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="5" class="muted">まだ通知はありません。</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<div class="row">
+  {% if page > 1 %}<a class="btn" href="{{ url_for('main.settings_notifications', page=page - 1, status=status) }}">‹ 新しい</a>{% endif %}
+  {% if has_next %}<a class="btn" href="{{ url_for('main.settings_notifications', page=page + 1, status=status) }}">古い ›</a>{% endif %}
+</div>
+{% endblock %}

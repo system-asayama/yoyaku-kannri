@@ -1,0 +1,8 @@
+件名:【{{ s.shop_name }}】ご予約が確定しました
+{{ r.customer.name }} 様
+
+{{ s.shop_name }}です。
+お申し込みいただいたご予約が確定しました。ご来店をお待ちしています。
+
+{% include "mail/_details.txt" %}
+{% include "mail/_footer.txt" %}

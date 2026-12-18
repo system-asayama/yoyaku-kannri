@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}予約管理{% endblock %} | 予約管理</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+{% if current_user %}
+<header class="topbar">
+  <a class="brand" href="{{ url_for('main.index') }}">予約管理</a>
+  <input type="checkbox" id="nav-toggle" class="nav-toggle">
+  <label for="nav-toggle" class="nav-toggle-label" aria-label="メニュー">☰</label>
+  <nav class="nav">
+    <a href="{{ url_for('main.calendar_day') }}" class="{{ 'on' if request.endpoint and request.endpoint.startswith('main.calendar') }}">カレンダー</a>
+    <a href="{{ url_for('main.reservation_list') }}" class="{{ 'on' if request.endpoint and request.endpoint.startswith('main.reservation') }}">予約一覧</a>
+    {% if pending_count %}<a href="{{ url_for('main.reservation_list', status='tentative', **{'from': today_iso}) }}" class="pending" title="確定待ちの仮予約">確定待ち <b>{{ pending_count }}</b></a>{% endif %}
+    <a href="{{ url_for('main.customer_list') }}" class="{{ 'on' if request.endpoint and request.endpoint.startswith('main.customer') }}">お客様</a>
+    <a href="{{ url_for('main.settings_menus') }}" class="{{ 'on' if request.endpoint and request.endpoint.startswith('main.settings') }}">設定</a>
+    <span class="nav-user">
+      <a href="{{ url_for('main.account_password') }}">{{ current_user.display_name }}</a>
+      <form method="post" action="{{ url_for('main.logout') }}" class="inline">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button class="link">ログアウト</button>
+      </form>
+    </span>
+  </nav>
+  <a class="btn primary new-btn" href="{{ url_for('main.reservation_new') }}">＋ 予約</a>
+</header>
+{% endif %}
+<main class="container">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for cat, msg in messages %}
+      <div class="flash {{ cat }}">{{ msg }}</div>
+    {% endfor %}
+  {% endwith %}
+  {% block content %}{% endblock %}
+</main>
+{% block scripts %}{% endblock %}
+</body>
+</html>

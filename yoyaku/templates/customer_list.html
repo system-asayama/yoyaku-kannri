@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}お客様{% endblock %}
+{% block content %}
+<div class="toolbar">
+  <h1>お客様</h1>
+  <a class="btn primary" href="{{ url_for('main.customer_new') }}">＋ お客様を登録</a>
+</div>
+<form method="get" class="row">
+  <input type="search" name="q" value="{{ q }}" placeholder="名前・カナ・電話・メール">
+  <button class="btn">検索</button>
+</form>
+<div class="table-wrap">
+<table class="list">
+  <thead><tr><th>名前</th><th>フリガナ</th><th>電話</th><th>メール</th><th>予約数</th></tr></thead>
+  <tbody>
+  {% for c in customers %}
+    <tr>
+      <td><a href="{{ url_for('main.customer_detail', cid=c.id) }}">{{ c.name }}</a></td>
+      <td>{{ c.kana }}</td><td>{{ c.phone }}</td><td>{{ c.email }}</td>
+      <td class="num">{{ c.reservations|length }}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="5" class="muted">お客様はいません。</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

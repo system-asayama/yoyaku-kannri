@@ -1,0 +1,35 @@
+{% extends "public/base.html" %}
+{% block title %}日時を選ぶ{% endblock %}
+{% block steps %}{% set step = 2 %}{% include "public/_steps.html" %}{% endblock %}
+{% block content %}
+<div class="card summary">
+  <div><strong>{{ menu.name }}</strong>（{{ menu.duration_min }}分・{{ menu.price|yen }}）{% if staff %}／担当：{{ staff.name }}{% endif %}</div>
+  <a href="{{ url_for('public.booking_start', menu_id=menu.id, staff_id=staff.id if staff else '') }}" class="small">変更</a>
+</div>
+<h1>日時を選んでください</h1>
+<div class="day-strip">
+  {% if prev_week %}<a class="nav-arrow" href="{{ url_for('public.booking_slots', menu_id=menu.id, staff_id=staff.id if staff else '', week=prev_week) }}" aria-label="前の週">‹</a>{% else %}<span class="nav-arrow disabled">‹</span>{% endif %}
+  {% for d in days %}
+    {% set n = slots.get(d, [])|length %}
+    <a class="day {{ 'on' if d == selected }} {{ 'none' if not n }} wd{{ d.weekday() }}"
+       href="{{ url_for('public.booking_slots', menu_id=menu.id, staff_id=staff.id if staff else '', week=days[0], date=d) }}">
+      <span class="small">{{ d.strftime('%-m/%-d') }}</span>
+      <strong>{{ d|wd }}</strong>
+      <span class="mark">{{ '○' if n > 3 else ('△' if n else '×') }}</span>
+    </a>
+  {% endfor %}
+  {% if next_week %}<a class="nav-arrow" href="{{ url_for('public.booking_slots', menu_id=menu.id, staff_id=staff.id if staff else '', week=next_week) }}" aria-label="次の週">›</a>{% else %}<span class="nav-arrow disabled">›</span>{% endif %}
+</div>
+<h2>{{ selected.strftime('%-m月%-d日') }}（{{ selected|wd }}）</h2>
+{% set day_slots = slots.get(selected, []) %}
+{% if day_slots %}
+<div class="time-grid">
+  {% for start, free in day_slots %}
+    <a class="btn time" href="{{ url_for('public.booking_form', menu_id=menu.id, staff_id=staff.id if staff else '', start=start.strftime('%Y-%m-%dT%H:%M')) }}">{{ start.strftime('%H:%M') }}</a>
+  {% endfor %}
+</div>
+{% else %}
+<p class="muted">この日は予約できる時間がありません。ほかの日を選んでください。</p>
+{% endif %}
+<p class="small muted">○ 空きあり　△ 残りわずか　× 予約できません</p>
+{% endblock %}

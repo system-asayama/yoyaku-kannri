@@ -1,0 +1,11 @@
+{% if url %}
+ご予約の確認・キャンセルはこちら：
+{{ url }}
+{% if s.cancel_hours %}（キャンセルはご予約の {{ s.cancel_hours }} 時間前まで、このページからできます）{% endif %}
+{% endif %}
+--
+{{ s.shop_name }}
+{% if s.shop_address %}{{ s.shop_address }}
+{% endif %}{% if s.shop_phone %}TEL {{ s.shop_phone }}
+{% endif %}
+※このメールは送信専用のアドレスから送っています。

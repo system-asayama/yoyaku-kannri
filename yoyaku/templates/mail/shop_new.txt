@@ -1,0 +1,13 @@
+件名:[Web予約] {{ r.start_at.strftime('%-m/%-d') }}（{{ r.start_at|wd }}）{{ r.start_at.strftime('%H:%M') }} {{ r.customer.name }} 様{{ '（要確認）' if r.status == 'tentative' else '' }}
+Web から新しい予約が入りました。
+{% if r.status == 'tentative' %}仮予約です。内容を確認して「確定」にしてください。{% endif %}
+
+お客様：{{ r.customer.name }}{% if r.customer.kana %}（{{ r.customer.kana }}）{% endif %}
+電話　：{{ r.customer.phone }}
+メール：{{ r.customer.email }}
+{% include "mail/_details.txt" %}
+{% if r.note %}
+■ ご要望
+{{ r.note }}
+{% endif %}
+{% if admin_url %}管理画面：{{ admin_url }}{% endif %}
