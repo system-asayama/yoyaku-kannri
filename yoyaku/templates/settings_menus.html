@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}メニュー設定{% endblock %}
+{% block content %}
+<h1>設定</h1>
+{% include "_settings_tabs.html" %}
+<div class="card">
+  <h2>メニューを追加</h2>
+  <form method="post" class="row wrap">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label>メニュー名<input name="name" required placeholder="例：カット"></label>
+    <label>所要時間（分）<input type="number" name="duration_min" min="5" step="5" value="60" required></label>
+    <label>料金（円）<input type="number" name="price" min="0" value="0" required></label>
+    <label>並び順<input type="number" name="sort_order" value="0" class="short"></label>
+    <button class="btn primary">追加</button>
+  </form>
+</div>
+<div class="table-wrap">
+<table class="list">
+  <thead><tr><th>メニュー名</th><th>所要時間（分）</th><th>料金（円）</th><th>並び順</th><th>使う</th><th></th></tr></thead>
+  <tbody>
+  {% for m in menus %}
+    <tr class="{{ '' if m.active else 'inactive' }}">
+      <td><input form="f-{{ m.id }}" name="name" value="{{ m.name }}" required></td>
+      <td><input form="f-{{ m.id }}" type="number" name="duration_min" min="5" step="5" value="{{ m.duration_min }}" class="short" required></td>
+      <td><input form="f-{{ m.id }}" type="number" name="price" min="0" value="{{ m.price }}" required></td>
+      <td><input form="f-{{ m.id }}" type="number" name="sort_order" value="{{ m.sort_order }}" class="short"></td>
+      <td><input form="f-{{ m.id }}" type="checkbox" name="active" value="1" {{ 'checked' if m.active }}></td>
+      <td><form method="post" id="f-{{ m.id }}" action="{{ url_for('main.settings_menu_update', mid=m.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn">保存</button></form></td>
+    </tr>
+  {% else %}
+    <tr><td colspan="6" class="muted">メニューがありません。</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<p class="small muted">使わなくなったメニューは「使う」を外すと、予約の選択肢から消えます（過去の予約は残ります）。</p>
+{% endblock %}

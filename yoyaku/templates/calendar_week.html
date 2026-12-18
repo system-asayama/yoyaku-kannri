@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}週表示{% endblock %}
+{% block content %}
+{% set ref_date = days[0].isoformat() %}
+<div class="toolbar">
+  {% include "_calendar_tabs.html" %}
+  <div class="pager">
+    <a class="btn" href="{{ url_for('main.calendar_week', date=prev_week) }}">‹ 前週</a>
+    <a class="btn" href="{{ url_for('main.calendar_week', date=today) }}">今週</a>
+    <a class="btn" href="{{ url_for('main.calendar_week', date=next_week) }}">翌週 ›</a>
+  </div>
+</div>
+<h1>{{ days[0].strftime('%Y年%-m月%-d日') }} 〜 {{ days[-1].strftime('%-m月%-d日') }}</h1>
+<div class="weekview">
+  {% for d in days %}
+  <div class="wv-day{{ ' closed' if closed[d] }}{{ ' today' if d == today }}">
+    <a class="wv-head" href="{{ url_for('main.calendar_day', date=d) }}">
+      {{ d.strftime('%-m/%-d') }}（{{ d|wd }}）
+      {% if closed[d] %}<span class="badge">休</span>{% endif %}
+      <span class="muted small">{{ by_day[d]|length }}件</span>
+    </a>
+    {% for r in by_day[d] %}
+      <a class="wv-item st-{{ r.status }}" href="{{ url_for('main.reservation_detail', rid=r.id) }}">
+        <strong>{{ r.start_at.strftime('%H:%M') }}</strong> {{ r.customer.name }} 様
+        <span class="small muted">{{ r.staff.name }}・{{ r.menu.name }}</span>
+      </a>
+    {% else %}
+      <span class="muted small">予約なし</span>
+    {% endfor %}
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

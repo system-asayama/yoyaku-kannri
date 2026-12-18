@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}ログインユーザー{% endblock %}
+{% block content %}
+<h1>設定</h1>
+{% include "_settings_tabs.html" %}
+<div class="card">
+  <h2>ユーザーを追加</h2>
+  <form method="post" class="row wrap">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label>ユーザー名<input name="username" required autocomplete="off"></label>
+    <label>表示名<input name="display_name"></label>
+    <label>パスワード（8 文字以上）<input type="password" name="password" minlength="8" required autocomplete="new-password"></label>
+    <label class="check"><input type="checkbox" name="is_admin" value="1"> 管理者</label>
+    <button class="btn primary">追加</button>
+  </form>
+</div>
+<div class="table-wrap">
+<table class="list">
+  <thead><tr><th>ユーザー名</th><th>表示名</th><th>権限</th><th>パスワード再設定</th><th></th></tr></thead>
+  <tbody>
+  {% for u in users %}
+    <tr>
+      <td>{{ u.username }}</td><td>{{ u.display_name }}</td><td>{{ '管理者' if u.is_admin else 'スタッフ' }}</td>
+      <td>
+        <form method="post" action="{{ url_for('main.settings_user_password', uid=u.id) }}" class="row">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <input type="password" name="password" minlength="8" required placeholder="新しいパスワード" autocomplete="new-password">
+          <button class="btn">変更</button>
+        </form>
+      </td>
+      <td>
+        {% if u.id != current_user.id %}
+        <form method="post" action="{{ url_for('main.settings_user_delete', uid=u.id) }}" class="inline">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button class="btn danger" onclick="return confirm('{{ u.display_name }} さんを削除しますか？')">削除</button>
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<p class="small muted">管理者は、ユーザー管理・予約の削除・営業時間外や重複した予約の強制登録ができます。</p>
+{% endblock %}

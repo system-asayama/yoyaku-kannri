@@ -8,8 +8,12 @@ services:
       - "${WEB_PORT:-8080}:8000"
     environment:
       DATABASE_URL: postgresql://app:app@db:5432/yoyaku_kannri
+      # ログインを保つための秘密鍵。本番では .env などで必ず長いランダムな値にする
+      SECRET_KEY: ${SECRET_KEY:-change-me-in-production}
+      TZ: Asia/Tokyo
     depends_on:
-      - db
+      db:
+        condition: service_healthy
     restart: unless-stopped
   db:
     image: postgres:16-alpine
@@ -17,6 +21,12 @@ services:
       POSTGRES_USER: app
       POSTGRES_PASSWORD: app
       POSTGRES_DB: yoyaku_kannri
+      TZ: Asia/Tokyo
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d yoyaku_kannri"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
     volumes:
       - db_data:/var/lib/postgresql/data
     restart: unless-stopped

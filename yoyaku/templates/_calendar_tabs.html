@@ -1,0 +1,5 @@
+<div class="tabs">
+  <a href="{{ url_for('main.calendar_day', date=ref_date) }}" class="{{ 'on' if request.endpoint == 'main.calendar_day' }}">日</a>
+  <a href="{{ url_for('main.calendar_week', date=ref_date) }}" class="{{ 'on' if request.endpoint == 'main.calendar_week' }}">週</a>
+  <a href="{{ url_for('main.calendar_month', date=ref_date) }}" class="{{ 'on' if request.endpoint == 'main.calendar_month' }}">月</a>
+</div>

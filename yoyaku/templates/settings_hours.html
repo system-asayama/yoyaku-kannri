@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}営業時間・休業日{% endblock %}
+{% block content %}
+<h1>設定</h1>
+{% include "_settings_tabs.html" %}
+<div class="card">
+  <h2>曜日ごとの営業時間</h2>
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <table class="list">
+      <thead><tr><th>曜日</th><th>開店</th><th>閉店</th><th>定休日</th></tr></thead>
+      <tbody>
+      {% for bh in hours %}
+        <tr>
+          <td>{{ weekdays[bh.weekday] }}</td>
+          <td><input type="time" name="open_{{ bh.weekday }}" value="{{ bh.open_time.strftime('%H:%M') }}"></td>
+          <td><input type="time" name="close_{{ bh.weekday }}" value="{{ bh.close_time.strftime('%H:%M') }}"></td>
+          <td><input type="checkbox" name="closed_{{ bh.weekday }}" value="1" {{ 'checked' if bh.closed }}></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <button class="btn primary">保存</button>
+  </form>
+</div>
+<div class="card">
+  <h2>臨時休業日</h2>
+  <form method="post" action="{{ url_for('main.settings_holiday_add') }}" class="row wrap">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label>日付<input type="date" name="date" required></label>
+    <label>メモ<input name="note" placeholder="例：年末年始"></label>
+    <button class="btn primary">追加</button>
+  </form>
+  <ul class="plain">
+  {% for h in holidays %}
+    <li>{{ h.date.strftime('%Y/%m/%d') }}（{{ h.date|wd }}）{{ h.note }}
+      <form method="post" action="{{ url_for('main.settings_holiday_delete', hid=h.id) }}" class="inline">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button class="link">取り消す</button>
+      </form>
+    </li>
+  {% else %}
+    <li class="muted">これからの臨時休業日はありません。</li>
+  {% endfor %}
+  </ul>
+</div>
+{% endblock %}
